@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdant Vale — a gardening game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 480px; overflow: hidden; background: #2e4a2a;
+    font-family: "Segoe UI", Verdana, sans-serif; color: #2b2118; }
+  header { height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 12px;
+    background: linear-gradient(#6fae4e, #548c3a); color: #fff; }
+  header h1 { font-size: 19px; letter-spacing: 0.5px; white-space: nowrap; }
+  header .stat { font-size: 15px; font-weight: 700; background: rgba(0,0,0,0.25);
+    padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+  header .goal { font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.2);
+    padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+  header .goal.done { background: #ffd23e; color: #4a3400; }
+  header .spacer { flex: 1; }
+  button { cursor: pointer; font-family: inherit; }
+  .big-btn { background: #ffb703; border: 2px solid #b97f00; border-radius: 10px;
+    font-size: 14px; font-weight: 800; padding: 4px 12px; color: #4a3400; }
+  .big-btn:disabled { opacity: 0.45; cursor: default; }
+  .small-btn { background: rgba(255,255,255,0.9); border: 1px solid #888; border-radius: 8px;
+    font-size: 13px; font-weight: 700; padding: 3px 9px; }
+  main { display: flex; height: 400px; }
+  #garden { width: 940px; height: 400px; display: block; cursor: pointer; }
+  aside { width: 340px; height: 400px; background: #f6efdd; padding: 6px 10px;
+    display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #6b4a2f; }
+  .tools { display: flex; gap: 6px; }
+  .tool { flex: 1; border: 2px solid #b99b6b; background: #fff8e6; border-radius: 9px;
+    font-size: 12px; font-weight: 700; padding: 3px 2px; color: #4a3400; }
+  .tool.active { background: #ffd23e; border-color: #b97f00; }
+  .tool .k { display: block; font-size: 10px; color: #8a6d4b; }
+  #calendar { display: flex; flex-direction: column; gap: 2px; }
+  .cal-band { display: flex; align-items: center; gap: 3px; }
+  .cal-label { width: 34px; font-size: 11px; font-weight: 800; color: #6b4a2f; }
+  .cal-cell { width: 22px; height: 16px; border-radius: 4px; background: #fff;
+    border: 1px solid #d8c9a8; font-size: 11px; line-height: 15px; text-align: center; color: #6b4a2f; }
+  .cal-cell.past { opacity: 0.45; }
+  .cal-cell.now { background: var(--band, #ffd23e); border: 2px solid #b97f00;
+    font-weight: 800; color: #222; }
+  #seed-shop { display: flex; flex-direction: column; gap: 3px; }
+  .shop-row { display: flex; align-items: center; gap: 6px; background: #fff;
+    border: 1px solid #e0d3b3; border-radius: 7px; padding: 1px 6px; }
+  .shop-row.picked { border-color: #b97f00; background: #fff3c4; }
+  .seed-name { flex: 1; text-align: left; background: none; border: none;
+    font-size: 13px; font-weight: 700; color: #2b2118; }
+  .seed-name .hint { font-size: 11px; font-weight: 400; color: #7a5c3e; }
+  .seed-owned { font-size: 12px; color: #6b4a2f; white-space: nowrap; }
+  .buy { background: #7ec850; border: 1px solid #4da33a; border-radius: 6px;
+    font-size: 12px; font-weight: 700; padding: 2px 7px; }
+  #basket { font-size: 13px; }
+  .basket-row { display: flex; justify-content: space-between; background: #fff;
+    border: 1px solid #e0d3b3; border-radius: 6px; padding: 2px 8px; margin-bottom: 2px; }
+  #basket .empty { color: #8a6d4b; font-size: 12px; }
+  .basket-foot { display: flex; justify-content: space-between; align-items: center; }
+  footer { height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    background: #3d2c1e; color: #ffe9c4; font-size: 13px; }
+  footer .message { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  footer .message.good { color: #b8f29a; }
+  footer .message.warn { color: #ffb703; }
+  footer .hint { color: #d8c9a8; white-space: nowrap; }
+  #journal { display: none; }
+  #seed-pick { white-space: nowrap; font-weight: 700; color: #ffd23e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌻 Verdant Vale</h1>
+  <span class="stat" id="coins">20 🪙</span>
+  <span class="stat" id="season-now">Spring · Day 1/4</span>
+  <span id="year-day">Year day 1</span>
+  <span class="goal" id="goal">Season goal: earn 40 coins</span>
+  <span class="spacer"></span>
+  <button class="small-btn" id="mute-btn">🔊 Sound on</button>
+  <button class="big-btn" id="end-day-btn">End Day ▶ (E)</button>
+</header>
+<main>
+  <canvas id="garden" width="940" height="400"></canvas>
+  <aside>
+    <div>
+      <h2>🛠 Tools — click or press 1–4</h2>
+      <div class="tools">
+        <button class="tool" id="tool-hoe">🔨 Hoe<span class="k">1 · till</span></button>
+        <button class="tool" id="tool-seeds">🌱 Seeds<span class="k">2 · plant</span></button>
+        <button class="tool" id="tool-can">🚿 Can<span class="k">3 · water</span></button>
+        <button class="tool" id="tool-basket">🧺 Basket<span class="k">4 · harvest</span></button>
+      </div>
+    </div>
+    <div>
+      <h2>📅 Season calendar</h2>
+      <div id="calendar"></div>
+    </div>
+    <div>
+      <h2>🌱 Seeds — <span id="seed-pick">Planting: Sunpea</span></h2>
+      <div id="seed-shop"></div>
+    </div>
+    <div>
+      <h2>🧺 Harvest basket — <span id="basket-count">0 in basket</span></h2>
+      <div id="basket"></div>
+      <div class="basket-foot">
+        <button class="big-btn" id="sell-btn">Sell all 💰</button>
+      </div>
+    </div>
+    <div id="journal"></div>
+  </aside>
+</main>
+<footer>
+  <span class="message info" id="message">Welcome to Verdant Vale!</span>
+  <span class="hint">WASD move · Click a bed to use the tool · Q change seed · E end day</span>
+</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
